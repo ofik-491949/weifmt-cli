@@ -86,3 +86,83 @@ fn insert_decimal_point(digits: &str) -> String {
 fn trim_fraction(fraction: &str) -> &str {
     fraction.trim_end_matches('0')
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_zero() {
+        assert_eq!(format_wei("0").unwrap(), "0");
+    }
+
+    #[test]
+    fn formats_one_wei() {
+        assert_eq!(format_wei("1").unwrap(), "0.000000000000000001");
+    }
+
+    #[test]
+    fn formats_one_ether() {
+        assert_eq!(format_wei("1000000000000000000").unwrap(), "1");
+    }
+
+    #[test]
+    fn formats_mixed_amount() {
+        assert_eq!(format_wei("1234500000000000000").unwrap(), "1.2345");
+    }
+
+    #[test]
+    fn formats_small_fraction() {
+        assert_eq!(format_wei("1500000000000000000").unwrap(), "1.5");
+    }
+
+    #[test]
+    fn formats_ten_ether() {
+        assert_eq!(format_wei("10000000000000000000").unwrap(), "10");
+    }
+
+    #[test]
+    fn strips_leading_zeroes() {
+        assert_eq!(format_wei("0000000000000000001").unwrap(), "0.000000000000000001");
+    }
+
+    #[test]
+    fn keeps_significant_fraction_digits() {
+        assert_eq!(format_wei("1000000000000000001").unwrap(), "1.000000000000000001");
+    }
+
+    #[test]
+    fn accepts_uint256_maximum() {
+        assert_eq!(
+            format_wei(MAX_WEI).unwrap(),
+            "115792089237316195423570985008687907853269984665640564039457.584007913129639935"
+        );
+    }
+
+    #[test]
+    fn rejects_uint256_overflow() {
+        let overflow = "115792089237316195423570985008687907853269984665640564039457584007913129639936";
+        assert_eq!(format_wei(overflow), Err(WeiError::TooLarge));
+    }
+
+    #[test]
+    fn rejects_empty_input() {
+        assert_eq!(format_wei(""), Err(WeiError::Empty));
+    }
+
+    #[test]
+    fn rejects_non_digits() {
+        assert_eq!(format_wei("12x"), Err(WeiError::InvalidDigit('x')));
+    }
+
+    #[test]
+    fn rejects_decimal_points() {
+        assert_eq!(format_wei("1.0"), Err(WeiError::InvalidDigit('.')));
+    }
+
+    #[test]
+    fn displays_error_messages() {
+        assert_eq!(WeiError::Empty.to_string(), "wei amount is empty");
+        assert_eq!(WeiError::TooLarge.to_string(), "wei amount exceeds the uint256 range");
+    }
+}
